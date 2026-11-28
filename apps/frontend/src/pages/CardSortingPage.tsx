@@ -37,6 +37,8 @@ import { PasosTecnica, type PasoTecnica } from '../shared/components/PasosTecnic
 import { TechniqueProcess, type ProcessStep } from '../shared/components/TechniqueProcess';
 import { Skeleton } from '../shared/components/ui/Skeleton';
 import { useActivePerspective } from '../shared/auth/useActivePerspective';
+import { useProject } from '../features/projects/hooks/useProjectsQueries';
+import { useAuthStore } from '../features/auth/store/useAuthStore';
 
 // Instrucciones aprobadas por el usuario (F2): 6 pasos, con la línea "En la
 // herramienta:" y la indicación de la tarjeta que podría ir en varios lugares.
@@ -169,8 +171,10 @@ export function CardSortingPage() {
   const [questionsPending, setQuestionsPending] = useState(false);
   const { confirmDiscard } = useUnsavedChanges(true, { name, type, cardsText, categoriesText, questionsText, cardsPending, categoriesPending, questionsPending }, createStudy.isPending);
 
-  // El docente consulta los estudios y sus resultados; crearlos lo hacen los estudiantes.
-  const soloLectura = useActivePerspective() === 'DOCENTE';
+  // El docente consulta los estudios de sus alumnos; en los proyectos que creó él trabaja con normalidad.
+  const { data: proyecto } = useProject(proyectoId);
+  const usuarioId = useAuthStore((s) => s.user?.id);
+  const soloLectura = useActivePerspective() === 'DOCENTE' && proyecto?.creadoPorId !== usuarioId;
   const [mostrarForm, setMostrarForm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
