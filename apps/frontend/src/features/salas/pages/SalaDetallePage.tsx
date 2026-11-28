@@ -44,6 +44,7 @@ import { resolvePerspective } from '../../../shared/auth/perspectivas';
 import { Skeleton } from '../../../shared/components/ui/Skeleton';
 import { TablaProyectosSala } from '../components/TablaProyectosSala';
 import { TecnicasDeLaSala } from '../components/TecnicasDeLaSala';
+import { ProyectosDelEquipo } from '../components/ProyectosDelEquipo';
 
 type DirtyNotice = (dirty: boolean) => void;
 function useDirtyNotice(dirty: boolean, onDirtyChange: DirtyNotice) {
@@ -769,6 +770,7 @@ function EquiposDeSalaDocente({ salaId, sala, onDirtyChange }: { salaId: string;
                 ))}
                 {equipo.miembros.length === 0 && <p className="text-muted-sm">Sin integrantes todavía.</p>}
               </div>
+              <ProyectosDelEquipo salaId={salaId} integrantes={equipo.miembros.map((m) => m.usuarioId)} />
 
               <form
                 onSubmit={(e) => handleAgregarMiembro(e, equipo.id)}
@@ -883,6 +885,7 @@ function EquiposDeSalaEstudiante({ salaId, sala, onDirtyChange }: { salaId: stri
                 <div className="text-muted-sm">
                   {equipo.miembros.map((m) => m.usuario.nombre).join(', ') || 'Sin integrantes todavía.'}
                 </div>
+                <ProyectosDelEquipo salaId={salaId} integrantes={equipo.miembros.map((m) => m.usuarioId)} />
               </div>
             </article>
           );
