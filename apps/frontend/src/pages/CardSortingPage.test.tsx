@@ -13,6 +13,11 @@ vi.mock('../features/card-sorting/hooks/useCardSortingQueries', () => ({
   useCreateCardSortingSession: () => ({ mutate, isPending: false, error: null }),
 }));
 
+const proyecto = vi.hoisted(() => ({ creadoPorId: 'estudiante-1' }));
+vi.mock('../features/projects/hooks/useProjectsQueries', () => ({
+  useProject: () => ({ data: { id: '11111111-1111-4111-8111-111111111111', creadoPorId: proyecto.creadoPorId } }),
+}));
+
 function renderPage(open = true) {
   const router = createMemoryRouter([
     { element: <Outlet context={{ proyectoId: '11111111-1111-4111-8111-111111111111' }} />, children: [{ path: '/p', element: <CardSortingPage /> }] },
@@ -369,5 +374,15 @@ describe('card sorting para el docente', () => {
       expect(screen.queryByRole('button', { name: '+ Nuevo Card Sorting' })).toBeNull();
       expect(screen.getByText('Solo lectura')).toBeInTheDocument();
     } finally { useAuthStore.setState({ user: null }); }
+  });
+
+  it('en un proyecto que creó el propio docente sí puede crear estudios', () => {
+    useAuthStore.setState({ user: { id: 'd1', nombre: 'Docente', email: 'doc@utem.cl', rol: 'DOCENTE' }, perspectiveRole: null });
+    proyecto.creadoPorId = 'd1';
+    try {
+      renderPage(false);
+      expect(screen.getByRole('button', { name: '+ Nuevo Card Sorting' })).toBeInTheDocument();
+      expect(screen.queryByText('Solo lectura')).toBeNull();
+    } finally { proyecto.creadoPorId = 'estudiante-1'; useAuthStore.setState({ user: null }); }
   });
 });

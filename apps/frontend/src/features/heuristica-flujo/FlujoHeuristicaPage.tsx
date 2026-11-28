@@ -26,6 +26,7 @@ import { Skeleton } from '../../shared/components/ui/Skeleton';
 import { notify } from '../../shared/api/toast';
 import { useAvisosDeFase } from './useAvisosDeFase';
 import { useActivePerspective } from '../../shared/auth/useActivePerspective';
+import { useProject } from '../projects/hooks/useProjectsQueries';
 
 /**
  * Respaldo por si no hay conexión de avisos (el servidor limita ~60 peticiones por minuto y por IP; muchos estudiantes comparten red).
@@ -118,8 +119,9 @@ export function FlujoHeuristicaPage() {
   const claveSel = `heuristica:sel:${usuarioId}:${proyectoId}`;
   const [selected, setSeleccionado] = useState<string | null>(() => leerSesion(claveSel));
   const [nueva, setNueva] = useState(false);
-  // El docente consulta las evaluaciones y sus informes; crearlas y trabajarlas lo hacen los estudiantes.
-  const soloLectura = useActivePerspective() === 'DOCENTE';
+  // El docente consulta las evaluaciones de sus alumnos; en los proyectos que creó él trabaja con normalidad.
+  const { data: proyecto } = useProject(proyectoId);
+  const soloLectura = useActivePerspective() === 'DOCENTE' && proyecto?.creadoPorId !== usuarioId;
   const setSelected = (id: string | null) => { setSeleccionado(id); setNueva(false); guardarSesion(claveSel, id); };
   const [producto, setProducto] = useState('');
   useEffect(() => { setSeleccionado(leerSesion(claveSel)); }, [claveSel]);

@@ -118,13 +118,13 @@ describe('ProjectsService', () => {
     describe('con salaId (DOCENTE o ADMIN)', () => {
       const SALA_ID = 'sala-1';
 
-      it('el docente no crea proyectos en una sala: son de los equipos', async () => {
+      it('el docente dueño sí crea proyectos en su sala', async () => {
         prisma.sala.findUnique.mockResolvedValue({ id: SALA_ID, profesorId: DUEÑO_ID, deletedAt: null });
+        prisma.proyecto.create.mockResolvedValue(proyectoDeEjemplo);
 
-        await expect(
-          service.create(userDueño, { nombre: 'Observatorio UX', salaId: SALA_ID } as any),
-        ).rejects.toBeInstanceOf(ForbiddenException);
-        expect(prisma.proyecto.create).not.toHaveBeenCalled();
+        await service.create(userDueño, { nombre: 'Observatorio UX', salaId: SALA_ID } as any);
+
+        expect(prisma.proyecto.create).toHaveBeenCalled();
       });
 
       it('la administración sí puede crear el proyecto en la sala', async () => {

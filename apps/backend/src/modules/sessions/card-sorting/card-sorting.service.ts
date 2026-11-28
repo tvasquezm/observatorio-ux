@@ -197,7 +197,7 @@ export class CardSortingService {
 
     // Dueño del estudio y ADMIN pasan directo. El resto (miembros del
     // proyecto, creador, docente de la sala) se resuelve con assertAccess.
-    if (user.rol !== 'ADMIN' && estudio.evaluadorId !== user.id) {
+    if (user.rol !== 'ADMIN' && (estudio.evaluadorId !== user.id || user.rol === 'ESTUDIANTE')) {
       if (!estudio.proyectoId) {
         throw new ForbiddenException('No tienes permiso sobre este estudio.');
       }
@@ -215,6 +215,14 @@ export class CardSortingService {
     });
   }
 
+  /** Al vencer la sala, sus estudios dejan de recibir participantes y respuestas aunque nadie los haya cerrado. */
+  private async salaVencida(proyectoId: string | null): Promise<boolean> {
+    if (!proyectoId) return false;
+    const proyecto = await this.prisma.proyecto.findUnique({ where: { id: proyectoId }, select: { sala: { select: { fechaFin: true } } } });
+    const fin = proyecto?.sala?.fechaFin;
+    return !!fin && fin < new Date();
+  }
+
   async joinSession(estudioId: string, user: AuthenticatedUser) {
     const estudio = await this.prisma.researchSession.findUnique({
       where: { id: estudioId },
@@ -228,7 +236,7 @@ export class CardSortingService {
       throw new NotFoundException('No existe el estudio maestro solicitado.');
     }
 
-    if (estudio.cerrado) {
+    if (estudio.cerrado || (await this.salaVencida(estudio.proyectoId))) {
       throw new ForbiddenException('Este estudio ya no acepta nuevos participantes.');
     }
 
@@ -302,7 +310,7 @@ export class CardSortingService {
 
     const accesoDirecto =
       user.rol === 'ADMIN' ||
-      (user.actor === 'EVALUADOR' && session.evaluadorId === user.id) ||
+      (user.actor === 'EVALUADOR' && user.rol !== 'ESTUDIANTE' && session.evaluadorId === user.id) ||
       (user.actor === 'PARTICIPANTE' &&
         (session.participanteId === user.id ||
           (session.actor === ActorSesion.EVALUADOR &&
@@ -358,7 +366,7 @@ export class CardSortingService {
 
     // Dueño del estudio y ADMIN pasan directo. El resto (miembros del
     // proyecto, creador, docente de la sala) se resuelve con assertAccess.
-    if (user.rol !== 'ADMIN' && estudio.evaluadorId !== user.id) {
+    if (user.rol !== 'ADMIN' && (estudio.evaluadorId !== user.id || user.rol === 'ESTUDIANTE')) {
       if (!estudio.proyectoId) {
         throw new ForbiddenException('No tienes acceso a esta analítica.');
       }
@@ -682,7 +690,7 @@ export class CardSortingService {
         where: { id: session.estudioId },
       });
 
-      if (study.cerrado) {
+      if (study.cerrado || (await this.salaVencida(study.proyectoId))) {
         throw new ForbiddenException('Este estudio ya no acepta envíos.');
       }
       const cards = await tx.card.findMany({

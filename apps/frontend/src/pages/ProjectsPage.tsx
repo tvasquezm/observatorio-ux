@@ -21,7 +21,7 @@ export function ProjectsPage() {
   const esEstudiante = activeRole === 'ESTUDIANTE';
   const { data: salas, isLoading: loadingSalas, isError: salasError } = useSalas();
   // Cada equipo crea su proyecto: el docente consulta y agrega integrantes, no crea proyectos en la sala.
-  const salasElegibles = (salas ?? []).filter(s => esEstudiante ? s.permiteCreacionProyectos : activeRole === 'ADMIN');
+  const salasElegibles = (salas ?? []).filter(s => esEstudiante ? s.permiteCreacionProyectos && !(s.fechaFin && new Date(s.fechaFin) < new Date()) : activeRole === 'ADMIN' || activeRole === 'DOCENTE');
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [salaId, setSalaId] = useState('');
@@ -34,7 +34,9 @@ export function ProjectsPage() {
   const restoreFocus = useRef<HTMLElement | null>(null);
   const [validationError, setValidationError] = useState('');
   const { confirmDiscard, isDirty } = useUnsavedChanges(mostrandoCreacion || editando !== null, { nombre, descripcion, salaId, edicion }, isPending || isUpdating, editando ?? 'new');
-  const canCreate = !loadingSalas && !salasError && salasElegibles.length > 0;
+  // El docente puede crear proyectos propios, con o sin sala (en las salas que él creó).
+  const esDocente = activeRole === 'DOCENTE';
+  const canCreate = esDocente || (!loadingSalas && !salasError && salasElegibles.length > 0);
 
   const draft = useFormDraft('projects', { nombre, descripcion, salaId, edicion, editando }, saved => {
     setNombre(saved.nombre); setDescripcion(saved.descripcion); setSalaId(saved.salaId); setEdicion(saved.edicion);
@@ -51,12 +53,12 @@ export function ProjectsPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validateName(nombre, 'nuevo-proyecto-nombre')) return;
-    if (!salasElegibles.some(s => s.id === salaId)) return;
+    if (!(esDocente && !salaId) && !salasElegibles.some(s => s.id === salaId)) return;
     crear(
       {
         nombre: nombre.trim(),
         descripcion: descripcion.trim() || undefined,
-        salaId,
+        ...(salaId ? { salaId } : {}),
       },
       {
         onSuccess: () => {
@@ -132,11 +134,11 @@ export function ProjectsPage() {
         </div>
       </div>
 
-      {!canCreate && <p id="project-create-help" className="hint-block" role="status">{loadingSalas ? 'Consultando tus salas…' : salasError ? 'No pudimos comprobar tus salas. Vuelve a intentarlo más tarde.' : esEstudiante ? 'Primero necesitas una sala. Pide a tu docente que active la creación de proyectos.' : activeRole === 'DOCENTE' ? 'Los proyectos los crean los estudiantes de cada equipo. Tú puedes agregar integrantes a los equipos de tus salas y consultar sus proyectos.' : 'Primero necesitas una sala para crear un proyecto.'} <Link to="/salas">Ver salas</Link></p>}
+      {!canCreate && <p id="project-create-help" className="hint-block" role="status">{loadingSalas ? 'Consultando tus salas…' : salasError ? 'No pudimos comprobar tus salas. Vuelve a intentarlo más tarde.' : esEstudiante ? 'Primero necesitas una sala. Pide a tu docente que active la creación de proyectos.' : 'Primero necesitas una sala para crear un proyecto.'} <Link to="/salas">Ver salas</Link></p>}
       {mostrandoCreacion && <ProjectCreateForm
         value={{ nombre, descripcion, salaId }}
         onChange={next => { setNombre(next.nombre); setDescripcion(next.descripcion); setSalaId(next.salaId); setValidationError(''); }}
-        salas={salasElegibles} isPending={isPending} error={createError?.message} validationError={validationError}
+        salas={salasElegibles} salaOpcional={esDocente} isPending={isPending} error={createError?.message} validationError={validationError}
         onSubmit={handleSubmit} onCancel={() => void cancelarCreacion()} />}
 
       <div className="toolbar"><div><h2>Todos tus proyectos</h2><span className="muted">Selecciona uno para ver sus técnicas.</span></div><div className="toolbar-filtros">{variasSalas && <><label className="sr-only" htmlFor="filtro-sala-proyectos">Filtrar por sala</label><select id="filtro-sala-proyectos" className="text-input" value={salaFiltro} onChange={(e) => { const next = new URLSearchParams(searchParams); if (e.target.value) next.set('sala', e.target.value); else next.delete('sala'); setSearchParams(next, { replace: true }); }}><option value="">Todas las salas ({proyectos?.length ?? 0})</option>{opcionesSala.map(o => <option key={o.id} value={o.id}>{o.nombre} ({o.cantidad})</option>)}</select></>}<label className="sr-only" htmlFor="buscar-proyecto">Buscar proyecto</label><input id="buscar-proyecto" className="search-input" value={busqueda} onChange={(e) => { const next = new URLSearchParams(searchParams); if (e.target.value) next.set('q', e.target.value); else next.delete('q'); setSearchParams(next, { replace: true }); }} placeholder="Buscar proyecto…" /></div></div>

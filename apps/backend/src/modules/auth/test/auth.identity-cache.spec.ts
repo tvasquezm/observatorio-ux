@@ -11,12 +11,14 @@ describe('AuthService.validateTokenPayload — cache de identidad', () => {
   let prisma: {
     usuario: { findUnique: jest.Mock };
     participante: { findUnique: jest.Mock };
+    salaEstudiante: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
       usuario: { findUnique: jest.fn() },
       participante: { findUnique: jest.fn() },
+      salaEstudiante: { findFirst: jest.fn().mockResolvedValue({ id: 'se1' }) },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -136,5 +138,12 @@ describe('AuthService.validateTokenPayload — cache de identidad', () => {
     await expect(
       service.validateTokenPayload({ sub: 'x1', actor: 'PARTICIPANTE' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('un estudiante sin ninguna sala pierde el acceso aunque su sesión siga vigente', async () => {
+    prisma.usuario.findUnique.mockResolvedValue({ id: 'e1', email: 'e@x.cl', rol: 'ESTUDIANTE' });
+    prisma.salaEstudiante.findFirst.mockResolvedValue(null);
+
+    await expect(service.validateTokenPayload({ sub: 'e1' })).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

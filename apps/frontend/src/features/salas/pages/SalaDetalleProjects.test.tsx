@@ -42,10 +42,11 @@ describe('creación de proyectos desde la sala', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Crear' }));
     expect(mocks.create).toHaveBeenCalledWith({ nombre: 'Nuevo proyecto', descripcion: undefined, salaId: 's1' }, expect.any(Object));
   });
-  it('el docente no crea proyectos en la sala: los crea cada equipo', () => {
+  it('el docente dueño puede crear proyectos en su sala', () => {
     useAuthStore.setState({ user: { id: 'u1', nombre: 'Ana', email: 'ana@utem.cl', rol: 'DOCENTE' }, perspectiveRole: 'DOCENTE' });
+    mocks.sala.profesor.id = 'u1';
     mount();
-    expect(screen.queryByRole('button', { name: 'Crear proyecto en esta sala' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Crear proyecto en esta sala' })).toBeEnabled();
   });
   it('oculta la creación al estudiante cuando la sala no la permite', () => {
     mocks.sala.permiteCreacionProyectos = false;
@@ -205,12 +206,9 @@ describe('proyectos dentro de la sala', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
     expect(screen.getByText('Ningún proyecto coincide con la búsqueda.')).toBeInTheDocument();
   });
-  it('Desvincular solo está en la gestión y pide confirmar', async () => {
-    lista.proyectos = [proyecto(1, { nombre: 'Portal' }), proyecto(2, { nombre: 'Biblioteca' })];
+  it('no ofrece desvincular proyectos: se conserva la trazabilidad', () => {
+    lista.proyectos = [proyecto(1, { nombre: 'Portal' })];
     mount();
-    expect(screen.queryByRole('button', { name: 'Desvincular' })).toBeInTheDocument();
-    const gestion = screen.getByText('Gestionar proyectos de la sala').closest('details')!;
-    expect(gestion).toContainElement(screen.getByRole('button', { name: 'Desvincular' }));
-    expect(screen.getByRole('button', { name: 'Desvincular' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Desvincular' })).toBeNull();
   });
 });

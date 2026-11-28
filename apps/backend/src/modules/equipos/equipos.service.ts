@@ -75,10 +75,20 @@ export class EquiposService {
     const { sala, equipo } = await this.getEquipoDeSalaOrThrow(salaId, equipoId);
     await this.assertPuedeGestionar(sala, equipo, user);
 
-    return this.prisma.equipo.update({
+    const nombre = dto.nombre.trim();
+    const actualizado = await this.prisma.equipo.update({
       where: { id: equipoId },
-      data: { nombre: dto.nombre.trim() },
+      data: { nombre },
     });
+    // El nombre del equipo es el mismo en la pestaña Proyectos: se lo ponemos a los proyectos de sus integrantes en la sala.
+    const integrantes = await this.prisma.equipoMiembro.findMany({ where: { equipoId }, select: { usuarioId: true } });
+    if (integrantes.length) {
+      await this.prisma.proyecto.updateMany({
+        where: { salaId, creadoPorId: { in: integrantes.map((i) => i.usuarioId) } },
+        data: { nombreEquipo: nombre },
+      });
+    }
+    return actualizado;
   }
 
   async remove(salaId: string, equipoId: string, user: AuthenticatedUser) {

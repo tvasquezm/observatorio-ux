@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from './core/database/database.module.js';
@@ -9,6 +9,7 @@ import databaseConfig from './core/config/database.config.js';
 import { envValidationSchema } from './core/config/env.validation.js';
 import jwtConfig from './core/config/jwt.config.js';
 import { RolesGuard } from './core/guards/roles.guard.js';
+import { SalaVencidaInterceptor } from './core/guards/sala-vencida.interceptor.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ArtifactsModule } from './modules/artifacts/artifacts.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
@@ -50,6 +51,7 @@ import { UsersModule } from './modules/users/users.module.js';
   providers: [
     RolesGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: SalaVencidaInterceptor },
   ],
   controllers: [HealthController],
 })

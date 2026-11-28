@@ -25,8 +25,6 @@ export class ProjectsService {
     if (user.rol === 'ESTUDIANTE') {
       await this.assertEstudiantePuedeCrearProyecto(dto.salaId, user);
     } else if (dto.salaId) {
-      // Los proyectos de una sala son de los equipos: el docente agrega integrantes y consulta, no los crea.
-      if (user.rol === 'DOCENTE') throw new ForbiddenException('Los proyectos de una sala los crean los estudiantes (cada equipo el suyo). Como docente puedes agregar integrantes a los equipos y consultar sus proyectos.');
       await this.assertDocenteDuenoDeSala(dto.salaId, user);
     }
 
@@ -53,6 +51,10 @@ export class ProjectsService {
                 { sala: { profesorId: user.id } },
               ],
             }),
+        // Los proyectos de una sala vencida dejan de verse para los estudiantes.
+        ...(user.rol === 'ESTUDIANTE'
+          ? { AND: [{ OR: [{ salaId: null }, { sala: { fechaFin: null } }, { sala: { fechaFin: { gte: new Date() } } }] }] }
+          : {}),
       },
       orderBy: { createdAt: 'desc' },
       include: { _count: { select: { sesiones: true, artefactos: true } } },
@@ -137,7 +139,7 @@ export class ProjectsService {
       }
     }
 
-    return this.prisma.proyecto.update({
+    const actualizado = await this.prisma.proyecto.update({
       where: { id },
       data: {
         ...(dto.nombre !== undefined ? { nombre: dto.nombre.trim() } : {}),
@@ -147,6 +149,24 @@ export class ProjectsService {
         ...(dto.nombreEquipo !== undefined ? { nombreEquipo: dto.nombreEquipo.trim() || null } : {}),
       },
     });
+
+    // En una sala el nombre del equipo es uno solo: si cambia aquí, también el del equipo de la sala (y el de sus otros proyectos).
+    const nombreEquipo = dto.nombreEquipo?.trim();
+    if (nombreEquipo && actualizado.salaId) {
+      const equipos = await this.prisma.equipo.findMany({
+        where: { salaId: actualizado.salaId, miembros: { some: { usuarioId: actualizado.creadoPorId } } },
+        select: { id: true, miembros: { select: { usuarioId: true } } },
+      });
+      if (equipos.length) {
+        await this.prisma.equipo.updateMany({ where: { id: { in: equipos.map((e) => e.id) } }, data: { nombre: nombreEquipo } });
+        const integrantes = [...new Set(equipos.flatMap((e) => e.miembros.map((m) => m.usuarioId)))];
+        await this.prisma.proyecto.updateMany({
+          where: { salaId: actualizado.salaId, creadoPorId: { in: integrantes } },
+          data: { nombreEquipo },
+        });
+      }
+    }
+    return actualizado;
   }
 
   async remove(id: string, user: AuthenticatedUser) {

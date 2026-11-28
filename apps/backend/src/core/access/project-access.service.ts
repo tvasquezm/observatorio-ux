@@ -24,10 +24,14 @@ export class ProjectAccessService {
   ): Promise<void> {
     const project = await this.prisma.proyecto.findUnique({
       where: { id: proyectoId, deletedAt: null },
-      select: { creadoPorId: true, sala: { select: { profesorId: true } } },
+      select: { creadoPorId: true, sala: { select: { profesorId: true, fechaFin: true } } },
     });
 
     if (!project) throw new NotFoundException('El proyecto no existe.');
+    // Una sala vencida deja de ser accesible para los estudiantes: solo la ven su docente y la administración.
+    if (user.rol === 'ESTUDIANTE' && project.sala?.fechaFin && project.sala.fechaFin < new Date()) {
+      throw new ForbiddenException('La sala de este proyecto ya terminó: solo su docente y la administración pueden consultarlo.');
+    }
     if (project.creadoPorId === user.id || user.rol === 'ADMIN') return;
     if (project.sala?.profesorId === user.id) return;
 

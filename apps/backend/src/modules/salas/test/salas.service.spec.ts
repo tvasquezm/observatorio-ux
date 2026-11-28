@@ -137,7 +137,7 @@ describe('SalasService', () => {
     expect(prisma.sala.create).not.toHaveBeenCalled();
   });
 
-  it('muestra al estudiante solo las salas donde está registrado por correo', async () => {
+  it('muestra al estudiante solo las salas vigentes donde está registrado por correo', async () => {
     prisma.sala.findMany.mockResolvedValue([]);
     await service.findAll(estudiante);
     expect(prisma.sala.findMany).toHaveBeenCalledWith({
@@ -146,6 +146,7 @@ describe('SalasService', () => {
         estudiantes: {
           some: { email: 'estudiante1@ux.utem.cl' },
         },
+        OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(Date) } }],
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -421,10 +422,12 @@ describe('SalasService', () => {
       });
     });
 
-    it('el docente no crea proyectos en su sala: los crea cada equipo', async () => {
+    it('el docente dueño sí crea proyectos en su sala', async () => {
       prisma.sala.findUnique.mockResolvedValue({ id: 'sala-1', profesorId: docente.id, deletedAt: null });
-      await expect(service.createProyectoEnSala('sala-1', { nombre: 'P' } as any, docente)).rejects.toThrow('crean los estudiantes');
-      expect(prisma.proyecto.create).not.toHaveBeenCalled();
+      prisma.proyecto.create.mockResolvedValue({ id: 'p-1' });
+      prisma.equipoMiembro.findMany.mockResolvedValue([]);
+      await service.createProyectoEnSala('sala-1', { nombre: 'P' } as any, docente);
+      expect(prisma.proyecto.create).toHaveBeenCalled();
     });
 
     it('createProyectoEnSala sin equipos del docente no crea membresías', async () => {

@@ -3120,7 +3120,6 @@ button.evidencia-numero:hover .evidencia-nota, button.evidencia-numero:focus .ev
 .tabla-proyectos-sala td:last-child { white-space: nowrap; }
 .tabla-proyectos-sala .sin-actividad { color: var(--muted); }
 .tabla-proyectos-pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
-.sala-desvincular { align-items: end; margin-bottom: 16px; }
 .hf .hf-filtro-barra { justify-content: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-alt); }
 .hf .hf-filtro-etiqueta { color: var(--ink); font-weight: 600; }
 .hf .hf-filtro { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--primary); border-radius: 999px; background: var(--surface); }
@@ -3134,6 +3133,7 @@ button.evidencia-numero:hover .evidencia-nota, button.evidencia-numero:focus .ev
 /* Configuración de técnicas analizadas (features/analitica-proyecto/ConfigTecnicas.tsx) */
 .analitica-config { margin-bottom: 16px; }
 .analitica-config > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: var(--heading); }
+.analitica-config > summary h3 { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: inherit; }
 .analitica-config-lista { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 0; border: 0; }
 .analitica-config-opcion { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; }
 .analitica-config-opcion:has(input:checked) { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--surface)); }

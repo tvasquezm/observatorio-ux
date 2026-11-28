@@ -13,8 +13,8 @@ export function TecnicasDeLaSala({ tecnicasAnalizadas, guardar }: { tecnicasAnal
   const cambio = elegidas.length !== actuales.length || elegidas.some(t => !actuales.includes(t));
   const alternar = (id: RutaTecnica) => setElegidas(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
   return (
-    <section className="panel analitica-config" aria-labelledby="tecnicas-sala-titulo">
-      <h3 id="tecnicas-sala-titulo">Técnicas que se muestran en la analítica de los proyectos <span className="count">{actuales.length} de {TECNICAS.length}</span></h3>
+    <details className="panel analitica-config" open>
+      <summary id="tecnicas-sala-titulo"><h3>Técnicas que se muestran en la analítica de los proyectos <span className="count">{actuales.length} de {TECNICAS.length}</span></h3></summary>
       <p className="text-muted-sm">Marca las técnicas que usarán los estudiantes. Solo esas cuentan en la «Analítica general» de todos los proyectos de esta sala. Las que desmarques no se borran: simplemente se ocultan del análisis y no generan alertas.</p>
       <fieldset className="analitica-config-lista">
         <legend className="sr-only">Técnicas que se analizan en la sala</legend>
@@ -32,6 +32,6 @@ export function TecnicasDeLaSala({ tecnicasAnalizadas, guardar }: { tecnicasAnal
           {guardar.isPending ? 'Guardando…' : 'Guardar técnicas'}
         </button>
       </div>
-    </section>
+    </details>
   );
 }

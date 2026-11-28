@@ -23,6 +23,7 @@ describe('CardSortingService analytics y ciclo de vida', () => {
       },
       consentimiento: { findFirst: jest.fn() },
       cardGrouping: { findMany: jest.fn() },
+      proyecto: { findUnique: jest.fn().mockResolvedValue({ sala: null }) },
     };
     const projectAccess = { assertAccess: jest.fn() };
     return {
@@ -150,6 +151,7 @@ describe('CardSortingService analytics y ciclo de vida', () => {
     prisma.researchSession.findUnique.mockResolvedValue({
       id: 'estudio-1',
       evaluadorId: user.id,
+      proyectoId: 'proyecto-1',
       tipo: TipoSesion.CARD_SORTING,
       actor: ActorSesion.EVALUADOR,
       estado: EstadoSesion.INVITADO,
@@ -251,14 +253,14 @@ describe('CardSortingService analytics y ciclo de vida', () => {
       );
     });
 
-    it('el dueño del estudio y el ADMIN no necesitan assertAccess', async () => {
+    it('el ADMIN no necesita assertAccess; un estudiante dueño sí lo pasa (por si su sala venció)', async () => {
       const { projectAccess, service } = conEstudio();
       const dueno = { id: 'estudiante-1', rol: 'ESTUDIANTE', actor: 'EVALUADOR' } as AuthenticatedUser;
       const admin = { id: 'admin-1', rol: 'ADMIN', actor: 'EVALUADOR' } as AuthenticatedUser;
 
       await expect(service.getAnalytics('estudio-1', dueno)).resolves.toBeDefined();
       await expect(service.getAnalytics('estudio-1', admin)).resolves.toBeDefined();
-      expect(projectAccess.assertAccess).not.toHaveBeenCalled();
+      expect(projectAccess.assertAccess).toHaveBeenCalledTimes(1); // solo la del estudiante, no la del admin
     });
 
     it('rechaza a un no dueño si el estudio no tiene proyecto', async () => {
@@ -326,12 +328,12 @@ describe('CardSortingService analytics y ciclo de vida', () => {
       expect(prisma.researchSession.update).not.toHaveBeenCalled();
     });
 
-    it('cerrarEstudio: el dueño y el ADMIN no necesitan assertAccess', async () => {
+    it('cerrarEstudio: el ADMIN no necesita assertAccess; un estudiante dueño sí lo pasa (por si su sala venció)', async () => {
       const { projectAccess, service } = conEstudio();
 
       await expect(service.cerrarEstudio('estudio-1', true, dueno)).resolves.toBeDefined();
       await expect(service.cerrarEstudio('estudio-1', true, admin)).resolves.toBeDefined();
-      expect(projectAccess.assertAccess).not.toHaveBeenCalled();
+      expect(projectAccess.assertAccess).toHaveBeenCalledTimes(1); // solo la del estudiante, no la del admin
     });
 
     it('cerrarEstudio: rechaza a un no dueño si el estudio no tiene proyecto', async () => {
@@ -367,12 +369,12 @@ describe('CardSortingService analytics y ciclo de vida', () => {
       );
     });
 
-    it('getSession: el dueño y el ADMIN no necesitan assertAccess', async () => {
+    it('getSession: el ADMIN no necesita assertAccess; un estudiante dueño sí lo pasa (por si su sala venció)', async () => {
       const { projectAccess, service } = conEstudio();
 
       await expect(service.getSession('estudio-1', dueno)).resolves.toBeDefined();
       await expect(service.getSession('estudio-1', admin)).resolves.toBeDefined();
-      expect(projectAccess.assertAccess).not.toHaveBeenCalled();
+      expect(projectAccess.assertAccess).toHaveBeenCalledTimes(1); // solo la del estudiante, no la del admin
     });
 
     it('getSession: un participante de otro proyecto sigue en 403 sin assertAccess', async () => {

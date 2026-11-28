@@ -8,6 +8,7 @@ import {
 import { notify } from '../../../shared/api/toast';
 import { useAuthStore } from '../../auth/store/useAuthStore';
 import { useActivePerspective } from '../../../shared/auth/useActivePerspective';
+import { useProject } from '../../projects/hooks/useProjectsQueries';
 import { Skeleton } from '../../../shared/components/ui/Skeleton';
 
 export function CardSortingWorkspacePage() {
@@ -16,8 +17,9 @@ export function CardSortingWorkspacePage() {
   const sessionQuery = useCardSortingSession(estudioId ?? null);
   const closeStudy = useCerrarCardSortingEstudio();
   const user = useAuthStore((state) => state.user);
-  // Cerrar o reabrir el estudio es de quien lo creó (estudiante); el docente solo consulta.
-  const soloLectura = useActivePerspective() === 'DOCENTE';
+  // Cerrar o reabrir el estudio es de quien lo creó; el docente solo consulta los de sus alumnos.
+  const { data: proyecto } = useProject(sessionQuery.data?.proyectoId ?? null);
+  const soloLectura = useActivePerspective() === 'DOCENTE' && proyecto?.creadoPorId !== user?.id;
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [customCategories, setCustomCategories] = useState<string[]>([]);
 

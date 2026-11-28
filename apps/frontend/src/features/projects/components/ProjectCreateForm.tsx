@@ -18,9 +18,11 @@ interface Props {
   validationError?: string;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
+  /** El docente puede crear proyectos propios sin sala. */
+  salaOpcional?: boolean;
 }
 
-export function ProjectCreateForm({ value, onChange, salas, salaFija, isPending, error, validationError, onSubmit, onCancel }: Props) {
+export function ProjectCreateForm({ value, onChange, salas, salaFija, salaOpcional, isPending, error, validationError, onSubmit, onCancel }: Props) {
   return <form id="crear-proyecto" onSubmit={onSubmit} className="create-project panel">
     <div><span className="eyebrow">DATOS BÁSICOS</span><h2>Crear proyecto</h2></div>
     <div className="project-form-fields">
@@ -39,15 +41,15 @@ export function ProjectCreateForm({ value, onChange, salas, salaFija, isPending,
       <div className="field">
         <label htmlFor="nuevo-proyecto-sala">Sala</label>
         {salaFija ? <input id="nuevo-proyecto-sala" value={salaFija.nombre} readOnly className="text-input" /> :
-          <select id="nuevo-proyecto-sala" value={value.salaId} onChange={e => onChange({ ...value, salaId: e.target.value })} required className="text-input">
-            <option value="">Selecciona una sala…</option>
+          <select id="nuevo-proyecto-sala" value={value.salaId} onChange={e => onChange({ ...value, salaId: e.target.value })} required={!salaOpcional} className="text-input">
+            <option value="">{salaOpcional ? 'Sin sala (proyecto propio)' : 'Selecciona una sala…'}</option>
             {salas.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>}
-        <p className="text-muted">Un proyecto vive dentro de una sala y reúne las técnicas de una investigación.</p>
+        <p className="text-muted">{salaOpcional ? 'Opcional: sin sala el proyecto es solo tuyo. Los estudiantes de una sala solo consultan los proyectos que tú creas ahí.' : 'Un proyecto vive dentro de una sala y reúne las técnicas de una investigación.'}</p>
       </div>
       <div className="form-actions project-create-actions">
         <button type="button" className="secondary" disabled={isPending} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="primary" disabled={isPending || (!salaFija && salas.length === 0)}>{isPending ? 'Creando…' : 'Crear'}</button>
+        <button type="submit" className="primary" disabled={isPending || (!salaFija && !salaOpcional && salas.length === 0)}>{isPending ? 'Creando…' : 'Crear'}</button>
       </div>
     </div>
     {error && <p role="alert" className="error-text">{error} Revisa los datos y vuelve a intentarlo; tu borrador se conserva.</p>}
