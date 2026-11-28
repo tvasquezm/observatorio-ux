@@ -311,6 +311,8 @@ function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: strin
       {proyectosSala && proyectosSala.length > 0 && visibles?.length === 0 && <p className="text-muted">Ningún proyecto coincide con la búsqueda.</p>}
       </section>
 
+      <TecnicasDeLaSala key={(sala.tecnicasAnalizadas ?? []).join()} tecnicasAnalizadas={sala.tecnicasAnalizadas} guardar={actualizacionPermiso} />
+
       <details className="sala-gestion">
         <summary>Gestionar proyectos de la sala</summary>
       <div className="form-row-inline sala-configuracion">
