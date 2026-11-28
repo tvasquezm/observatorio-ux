@@ -422,10 +422,12 @@ describe('SalasService', () => {
       });
     });
 
-    it('el docente no crea proyectos en su sala: los crea cada equipo', async () => {
+    it('el docente dueño sí crea proyectos en su sala', async () => {
       prisma.sala.findUnique.mockResolvedValue({ id: 'sala-1', profesorId: docente.id, deletedAt: null });
-      await expect(service.createProyectoEnSala('sala-1', { nombre: 'P' } as any, docente)).rejects.toThrow('crean los estudiantes');
-      expect(prisma.proyecto.create).not.toHaveBeenCalled();
+      prisma.proyecto.create.mockResolvedValue({ id: 'p-1' });
+      prisma.equipoMiembro.findMany.mockResolvedValue([]);
+      await service.createProyectoEnSala('sala-1', { nombre: 'P' } as any, docente);
+      expect(prisma.proyecto.create).toHaveBeenCalled();
     });
 
     it('createProyectoEnSala sin equipos del docente no crea membresías', async () => {

@@ -255,9 +255,9 @@ describe('el docente forma equipos pero no los elimina ni saca integrantes', () 
     expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Quitar' })).toBeNull();
   });
-  it('el docente tampoco ve la creación de proyectos en la sala', () => {
+  it('el docente dueño sí ve la creación de proyectos en su sala', () => {
     salaDe('DOCENTE', 'u1', 'u1');
     setup();
-    expect(screen.queryByRole('button', { name: /Crear proyecto|Nuevo proyecto/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Crear proyecto en esta sala' })).toBeInTheDocument();
   });
 });

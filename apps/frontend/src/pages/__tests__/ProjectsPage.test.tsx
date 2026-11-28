@@ -38,11 +38,11 @@ describe('ProjectsPage — creación centralizada', () => {
     expect(screen.getByText('Sin sala', { exact: true })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Vincular a una sala' })).toBeNull();
   });
-  it('el docente crea proyectos propios, sin sala', async () => {
+  it('el docente puede crear proyectos propios sin elegir sala', async () => {
     useAuthStore.setState({ user: { id: 'u1', nombre: 'Ana', email: 'ana@utem.cl', rol: 'DOCENTE' }, perspectiveRole: 'DOCENTE' });
     render(<RouterProvider router={createMemoryRouter([{ path: '*', element: <ProjectsPage /> }])} />);
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
-    expect(screen.queryByLabelText('Sala')).toBeNull();
+    expect(screen.getByLabelText('Sala')).not.toBeRequired();
     await userEvent.type(screen.getByLabelText('Nombre del proyecto'), 'Mi proyecto');
     await userEvent.click(screen.getByRole('button', { name: 'Crear' }));
     expect(mocks.create).toHaveBeenCalledWith({ nombre: 'Mi proyecto', descripcion: undefined }, expect.anything());

@@ -120,7 +120,7 @@ export function SalaDetallePage() {
             </dl>
           </header>
 
-          {(esEstudiante ? sala.permiteCreacionProyectos : activeRole === 'ADMIN') && <div hidden={(esEstudiante ? tabEstudiante : tab) !== 'proyectos'}><SalaProjectCreate key={salaId} sala={sala} onDirtyChange={setCreationDirty} /></div>}
+          {(esEstudiante ? sala.permiteCreacionProyectos : activeRole === 'ADMIN' || (activeRole === 'DOCENTE' && sala.profesor?.id === user?.id)) && <div hidden={(esEstudiante ? tabEstudiante : tab) !== 'proyectos'}><SalaProjectCreate key={salaId} sala={sala} onDirtyChange={setCreationDirty} /></div>}
 
           {esEstudiante ? (
             <section className="sala-management-panel" aria-labelledby="gestion-sala-title">

@@ -25,8 +25,6 @@ export class ProjectsService {
     if (user.rol === 'ESTUDIANTE') {
       await this.assertEstudiantePuedeCrearProyecto(dto.salaId, user);
     } else if (dto.salaId) {
-      // Los proyectos de una sala son de los equipos: el docente agrega integrantes y consulta, no los crea.
-      if (user.rol === 'DOCENTE') throw new ForbiddenException('Los proyectos de una sala los crean los estudiantes (cada equipo el suyo). Como docente puedes agregar integrantes a los equipos y consultar sus proyectos.');
       await this.assertDocenteDuenoDeSala(dto.salaId, user);
     }
 
