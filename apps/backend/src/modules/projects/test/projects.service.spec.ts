@@ -30,6 +30,7 @@ describe('ProjectsService', () => {
       findUnique: jest.Mock;
     };
     salaEstudiante: { findUnique: jest.Mock };
+    equipo: { findFirst: jest.Mock };
     uxArtifact: { findMany: jest.Mock };
   };
 
@@ -68,6 +69,7 @@ describe('ProjectsService', () => {
         findUnique: jest.fn(),
       },
       salaEstudiante: { findUnique: jest.fn() },
+      equipo: { findFirst: jest.fn().mockResolvedValue(null) },
       uxArtifact: { findMany: jest.fn().mockResolvedValue([]) },
     };
 
@@ -105,6 +107,20 @@ describe('ProjectsService', () => {
         expect(prisma.proyecto.create).not.toHaveBeenCalled();
       }
     });
+    it('estudiante con equipo en la sala: el proyecto nace con el nombre que puso el docente y con sus compañeros como miembros', async () => {
+      prisma.sala.findUnique.mockResolvedValue({ id: 's1', deletedAt: null, permiteCreacionProyectos: true });
+      prisma.salaEstudiante.findUnique.mockResolvedValue({ id: 'inscripcion' });
+      prisma.equipo.findFirst.mockResolvedValue({ nombre: 'Los Pioneros', miembros: [{ usuarioId: OTRO_ID }, { usuarioId: 'companero-1' }] });
+      prisma.proyecto.create.mockResolvedValue({ ...proyectoDeEjemplo, id: PROYECTO_ID });
+
+      await service.create({ ...userIntruso, email: 'alumno@utem.cl' }, { nombre: 'Portal', salaId: 's1' } as any);
+
+      expect(prisma.proyecto.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ nombreEquipo: 'Los Pioneros', miembros: { create: [{ usuarioId: 'companero-1' }] } }),
+      });
+      expect(prisma.proyectoMiembroEvento.create).toHaveBeenCalledWith({ data: { proyectoId: PROYECTO_ID, tipo: 'AGREGADO', usuarioId: 'companero-1', actorId: OTRO_ID } });
+    });
+
     it('crea el proyecto asignando creadoPorId al usuario autenticado', async () => {
       prisma.proyecto.create.mockResolvedValue(proyectoDeEjemplo);
 
