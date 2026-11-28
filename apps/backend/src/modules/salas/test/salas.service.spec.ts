@@ -137,7 +137,7 @@ describe('SalasService', () => {
     expect(prisma.sala.create).not.toHaveBeenCalled();
   });
 
-  it('muestra al estudiante solo las salas donde está registrado por correo', async () => {
+  it('muestra al estudiante solo las salas vigentes donde está registrado por correo', async () => {
     prisma.sala.findMany.mockResolvedValue([]);
     await service.findAll(estudiante);
     expect(prisma.sala.findMany).toHaveBeenCalledWith({
@@ -146,6 +146,7 @@ describe('SalasService', () => {
         estudiantes: {
           some: { email: 'estudiante1@ux.utem.cl' },
         },
+        OR: [{ fechaFin: null }, { fechaFin: { gte: expect.any(Date) } }],
       },
       orderBy: { createdAt: 'desc' },
       include: {

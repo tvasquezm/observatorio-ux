@@ -420,6 +420,12 @@ export class AuthService {
       if (!user) {
         throw new UnauthorizedException('El usuario del token no existe.');
       }
+      // Un estudiante que ya no está en ninguna sala pierde el acceso aunque su sesión siga vigente (se revisa al renovar la identidad cacheada).
+      if (user.rol === 'ESTUDIANTE') {
+        await this.assertEstudianteTieneSalaActiva(user.email).catch(() => {
+          throw new UnauthorizedException('Ya no estás inscrito en ninguna sala activa: no tienes acceso al sistema.');
+        });
+      }
       identidad = { id: user.id, email: user.email, rol: user.rol, sesionVersion: user.sesionVersion ?? 0 };
       if (cacheEpoch === this.identityCacheEpoch) {
         this.evaluadores.set(payload.sub, identidad);
@@ -456,8 +462,8 @@ export class AuthService {
 
   /**
    * Fase 5: ESTUDIANTE solo puede loguearse si está inscrito en al menos
-   * una Sala activa (no eliminada y, si tiene fechaFin, no vencida). Se
-   * revalida en cada login, no solo una vez.
+   * una Sala activa (no eliminada y con el término sin vencer).
+   * Se revalida en cada login, no solo una vez.
    */
   /** F35: el correo está en la lista de alguna sala activa (lo que cargan los profesores). */
   async estudianteEnSalaActiva(email: string): Promise<boolean> {
@@ -480,16 +486,11 @@ export class AuthService {
 
   private async assertEstudianteTieneSalaActiva(email: string) {
     const emailNormalizado = email.trim().toLowerCase();
-    const ahora = new Date();
 
+    // Sala activa: no eliminada y con el término sin vencer. Si todas sus salas vencieron, no entra; si le queda
+    // alguna vigente, entra, pero sin acceso a las vencidas (solo su docente y la administración las ven).
     const salaActiva = await this.prisma.salaEstudiante.findFirst({
-      where: {
-        email: emailNormalizado,
-        sala: {
-          deletedAt: null,
-          OR: [{ fechaFin: null }, { fechaFin: { gte: ahora } }],
-        },
-      },
+      where: { email: emailNormalizado, sala: { deletedAt: null, OR: [{ fechaFin: null }, { fechaFin: { gte: new Date() } }] } },
     });
 
     if (!salaActiva) {

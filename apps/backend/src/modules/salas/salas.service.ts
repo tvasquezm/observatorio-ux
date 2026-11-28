@@ -38,7 +38,8 @@ export class SalasService {
         ...(user.rol === 'ADMIN'
           ? {}
           : user.rol === 'ESTUDIANTE'
-            ? { estudiantes: { some: { email: user.email!.trim().toLowerCase() } } }
+            // Una sala vencida deja de verse para el estudiante: solo la ven su docente y la administración.
+            ? { estudiantes: { some: { email: user.email!.trim().toLowerCase() } }, OR: [{ fechaFin: null }, { fechaFin: { gte: new Date() } }] }
             : { profesorId: user.id }),
       },
       orderBy: { createdAt: 'desc' },
@@ -187,7 +188,10 @@ export class SalasService {
         },
         select: { id: true },
       });
-      if (inscripcion) return sala;
+      if (inscripcion) {
+        if (sala.fechaFin && sala.fechaFin < new Date()) throw new ForbiddenException('Esta sala ya terminó: solo su docente y la administración pueden consultarla.');
+        return sala;
+      }
     }
 
     throw new ForbiddenException(user.rol === 'ESTUDIANTE'
@@ -510,28 +514,5 @@ export class SalasService {
     });
     await vincularEquiposAProyecto(this.prisma, salaId, proyectoId);
     return actualizado;
-  }
-
-  async desvincularProyecto(
-    salaId: string,
-    proyectoId: string,
-    user: AuthenticatedUser,
-  ) {
-    await this.assertOwnerOrAdmin(salaId, user);
-
-    const proyecto = await this.prisma.proyecto.findUnique({
-      where: { id: proyectoId },
-    });
-
-    if (!proyecto || proyecto.salaId !== salaId) {
-      throw new NotFoundException('El proyecto no está vinculado a esta sala.');
-    }
-
-    await this.prisma.proyecto.update({
-      where: { id: proyectoId },
-      data: { salaId: null },
-    });
-
-    return { desvinculado: true };
   }
 }
