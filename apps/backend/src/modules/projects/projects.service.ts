@@ -28,14 +28,29 @@ export class ProjectsService {
       await this.assertDocenteDuenoDeSala(dto.salaId, user);
     }
 
-    return this.prisma.proyecto.create({
+    // Si el estudiante ya está en un equipo de esa sala, el proyecto nace con el nombre que le puso el docente y con sus integrantes.
+    const equipo =
+      user.rol === 'ESTUDIANTE' && dto.salaId
+        ? await this.prisma.equipo.findFirst({
+            where: { salaId: dto.salaId, miembros: { some: { usuarioId: user.id } } },
+            orderBy: { createdAt: 'asc' },
+            select: { nombre: true, miembros: { select: { usuarioId: true } } },
+          })
+        : null;
+    const companeros = (equipo?.miembros ?? []).map((m) => m.usuarioId).filter((id) => id !== user.id);
+
+    const proyecto = await this.prisma.proyecto.create({
       data: {
         nombre: dto.nombre.trim(),
         descripcion: dto.descripcion?.trim(),
         creadoPorId: user.id,
         ...(dto.salaId ? { salaId: dto.salaId } : {}),
+        ...(equipo ? { nombreEquipo: equipo.nombre } : {}),
+        ...(companeros.length ? { miembros: { create: companeros.map((usuarioId) => ({ usuarioId })) } } : {}),
       },
     });
+    for (const usuarioId of companeros) await this.registrarEvento(proyecto.id, 'AGREGADO', usuarioId, user.id);
+    return proyecto;
   }
 
   findAll(user: AuthenticatedUser) {
