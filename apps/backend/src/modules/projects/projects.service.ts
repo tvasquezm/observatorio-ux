@@ -139,7 +139,7 @@ export class ProjectsService {
       }
     }
 
-    const actualizado = await this.prisma.proyecto.update({
+    return this.prisma.proyecto.update({
       where: { id },
       data: {
         ...(dto.nombre !== undefined ? { nombre: dto.nombre.trim() } : {}),
@@ -149,24 +149,6 @@ export class ProjectsService {
         ...(dto.nombreEquipo !== undefined ? { nombreEquipo: dto.nombreEquipo.trim() || null } : {}),
       },
     });
-
-    // En una sala el nombre del equipo es uno solo: si cambia aquí, también el del equipo de la sala (y el de sus otros proyectos).
-    const nombreEquipo = dto.nombreEquipo?.trim();
-    if (nombreEquipo && actualizado.salaId) {
-      const equipos = await this.prisma.equipo.findMany({
-        where: { salaId: actualizado.salaId, miembros: { some: { usuarioId: actualizado.creadoPorId } } },
-        select: { id: true, miembros: { select: { usuarioId: true } } },
-      });
-      if (equipos.length) {
-        await this.prisma.equipo.updateMany({ where: { id: { in: equipos.map((e) => e.id) } }, data: { nombre: nombreEquipo } });
-        const integrantes = [...new Set(equipos.flatMap((e) => e.miembros.map((m) => m.usuarioId)))];
-        await this.prisma.proyecto.updateMany({
-          where: { salaId: actualizado.salaId, creadoPorId: { in: integrantes } },
-          data: { nombreEquipo },
-        });
-      }
-    }
-    return actualizado;
   }
 
   async remove(id: string, user: AuthenticatedUser) {
