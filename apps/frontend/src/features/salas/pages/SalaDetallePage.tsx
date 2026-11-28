@@ -22,7 +22,6 @@ import {
   useRemoveEstudiante,
   useProyectosDeSala,
   useVincularProyecto,
-  useDesvincularProyecto,
 } from '../hooks/useSalasQueries';
 import {
   useEquipos,
@@ -262,16 +261,13 @@ function ProyectosDeSalaLectura({ salaId }: { salaId: string }) {
 // ---------------------------------------------------------------
 
 function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: string; sala: Sala; actualizacionPermiso: ReturnType<typeof useUpdateSala> }) {
-  const confirm = useConfirm();
   const { data: proyectosSala, isLoading, isError, error, refetch } = useProyectosDeSala(salaId);
   const { data: todosLosProyectos } = useProjects();
   const { mutate: vincular, isPending: vinculando } = useVincularProyecto(salaId);
-  const { mutate: desvincular } = useDesvincularProyecto(salaId);
   const { mutate: actualizarSala, isPending: guardandoToggle, isSuccess: guardado, error: saveError, variables } = actualizacionPermiso;
 
   const [proyectoAVincular, setProyectoAVincular] = useState('');
   const [busqueda, setBusqueda] = useState('');
-  const [proyectoADesvincular, setProyectoADesvincular] = useState('');
   const termino = busqueda.trim().toLocaleLowerCase('es');
   const visibles = termino ? proyectosSala?.filter((p) => `${p.nombre} ${p.descripcion ?? ''}`.toLocaleLowerCase('es').includes(termino)) : proyectosSala;
   const permiteCreacionProyectos = (guardandoToggle ? variables?.permiteCreacionProyectos : undefined) ?? sala.permiteCreacionProyectos;
@@ -287,14 +283,10 @@ function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: strin
     vincular(proyectoAVincular, { onSuccess: () => setProyectoAVincular('') });
   }
 
-  async function handleDesvincular(id: string, nombreProyecto: string) {
-    if (await confirm(`¿Desvincular el proyecto “${nombreProyecto}” de esta sala?`)) {
-      desvincular(id);
-    }
-  }
-
   return (
     <div>
+      <TecnicasDeLaSala key={(sala.tecnicasAnalizadas ?? []).join()} tecnicasAnalizadas={sala.tecnicasAnalizadas} guardar={actualizacionPermiso} />
+
       <section aria-labelledby="proyectos-sala-titulo">
         <div className="sala-proyectos-cabecera">
           <h3 id="proyectos-sala-titulo">Proyectos de la sala <span className="count">{proyectosSala?.length ?? 0}</span></h3>
@@ -319,22 +311,8 @@ function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: strin
       {proyectosSala && proyectosSala.length > 0 && visibles?.length === 0 && <p className="text-muted">Ningún proyecto coincide con la búsqueda.</p>}
       </section>
 
-      <TecnicasDeLaSala key={(sala.tecnicasAnalizadas ?? []).join()} tecnicasAnalizadas={sala.tecnicasAnalizadas} guardar={actualizacionPermiso} />
-
       <details className="sala-gestion">
         <summary>Gestionar proyectos de la sala</summary>
-        {(proyectosSala?.length ?? 0) > 0 && (
-          <div className="form-row-inline sala-desvincular">
-            <label className="field">
-              Quitar un proyecto de la sala
-              <select value={proyectoADesvincular} onChange={(e) => setProyectoADesvincular(e.target.value)}>
-                <option value="">Selecciona un proyecto…</option>
-                {proyectosSala?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-              </select>
-            </label>
-            <button type="button" className="secondary" disabled={!proyectoADesvincular} onClick={() => { const p = proyectosSala?.find((x) => x.id === proyectoADesvincular); if (p) void handleDesvincular(p.id, p.nombre).then(() => setProyectoADesvincular('')); }}>Desvincular</button>
-          </div>
-        )}
       <div className="form-row-inline sala-configuracion">
         <label>
           <input
@@ -538,7 +516,12 @@ function AccesosPendientes({ salaId }: { salaId: string }) {
   const bloqueHistorial = (
     <details onToggle={(e) => setVerHistorial(e.currentTarget.open)}>
       <summary>Decisiones anteriores</summary>
-      {historial && historial.length === 0 && <p className="text-muted-sm">Aún no has resuelto ningún acceso.</p>}
+      <p className="text-muted-sm">
+        Cuando alguien sale de un equipo y sigue viendo los proyectos de la sala, aquí queda registrado si le mantuviste o le quitaste el acceso.
+      </p>
+      {historial && historial.length === 0 && (
+        <p className="text-muted-sm">Todavía no hay decisiones: aparecerán aquí cuando resuelvas el acceso de alguien que salió de un equipo.</p>
+      )}
       <ul className="list-stack">
         {historial?.map((h) => (
           <li key={h.id} className="text-muted-sm">

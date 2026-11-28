@@ -205,12 +205,9 @@ describe('proyectos dentro de la sala', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
     expect(screen.getByText('Ningún proyecto coincide con la búsqueda.')).toBeInTheDocument();
   });
-  it('Desvincular solo está en la gestión y pide confirmar', async () => {
-    lista.proyectos = [proyecto(1, { nombre: 'Portal' }), proyecto(2, { nombre: 'Biblioteca' })];
+  it('no ofrece desvincular proyectos: se conserva la trazabilidad', () => {
+    lista.proyectos = [proyecto(1, { nombre: 'Portal' })];
     mount();
-    expect(screen.queryByRole('button', { name: 'Desvincular' })).toBeInTheDocument();
-    const gestion = screen.getByText('Gestionar proyectos de la sala').closest('details')!;
-    expect(gestion).toContainElement(screen.getByRole('button', { name: 'Desvincular' }));
-    expect(screen.getByRole('button', { name: 'Desvincular' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Desvincular' })).toBeNull();
   });
 });

@@ -14,7 +14,6 @@ import {
   restoreSala,
   hardDeleteSala,
   vincularProyecto,
-  desvincularProyecto,
   SalasApiError,
   type SalaEstudiante,
   type SalaEstudianteInput,
@@ -160,17 +159,5 @@ export function useVincularProyecto(salaId: string) {
       notify.success('Proyecto vinculado a la sala.');
     },
     onError: (err) => notify.error(mensajeError(err, 'No se pudo vincular el proyecto.')),
-  });
-}
-
-export function useDesvincularProyecto(salaId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (proyectoId: string) => desvincularProyecto(salaId, proyectoId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: salasKeys.proyectos(salaId) });
-      notify.success('Proyecto desvinculado de la sala.');
-    },
-    onError: (err) => notify.error(mensajeError(err, 'No se pudo desvincular el proyecto.')),
   });
 }

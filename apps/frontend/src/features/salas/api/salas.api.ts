@@ -180,12 +180,3 @@ export function vincularProyecto(
     method: 'POST',
   });
 }
-
-export function desvincularProyecto(
-  salaId: string,
-  proyectoId: string,
-): Promise<{ desvinculado: boolean }> {
-  return request<{ desvinculado: boolean }>(`/salas/${salaId}/proyectos/${proyectoId}`, {
-    method: 'DELETE',
-  });
-}

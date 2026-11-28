@@ -184,13 +184,4 @@ export class SalasController {
     return this.salasService.vincularProyecto(id, proyectoId, user);
   }
 
-  @Delete(':id/proyectos/:proyectoId')
-  @Roles('DOCENTE', 'ADMIN')
-  desvincularProyecto(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.salasService.desvincularProyecto(id, proyectoId, user);
-  }
 }

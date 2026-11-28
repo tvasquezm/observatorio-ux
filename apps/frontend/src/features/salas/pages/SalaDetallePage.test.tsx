@@ -16,7 +16,6 @@ vi.mock('../hooks/useSalasQueries', () => ({
   useUpdateSala: () => ({ mutateAsync: update, reset }),
   useProyectosDeSala: () => ({ data: proyectosSala.lista }),
   useVincularProyecto: () => ({ mutate: vi.fn() }),
-  useDesvincularProyecto: () => ({ mutate: vi.fn() }),
   useEstudiantes: () => ({ data: [] }),
   useAddEstudiante: () => ({ mutate: vi.fn() }),
   useAddEstudiantesBulk: () => ({ mutate: vi.fn() }),
