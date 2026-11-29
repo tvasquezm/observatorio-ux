@@ -12,7 +12,6 @@ import { SalaFormDialog } from '../components/SalaFormDialog';
 import { SalaProjectCreate } from '../../projects/components/SalaProjectCreate';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useProjects } from '../../projects/hooks/useProjectsQueries';
 import {
   useSala,
   useUpdateSala,
@@ -21,7 +20,6 @@ import {
   useAddEstudiantesBulk,
   useRemoveEstudiante,
   useProyectosDeSala,
-  useVincularProyecto,
 } from '../hooks/useSalasQueries';
 import {
   useEquipos,
@@ -263,26 +261,9 @@ function ProyectosDeSalaLectura({ salaId }: { salaId: string }) {
 
 function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: string; sala: Sala; actualizacionPermiso: ReturnType<typeof useUpdateSala> }) {
   const { data: proyectosSala, isLoading, isError, error, refetch } = useProyectosDeSala(salaId);
-  const { data: todosLosProyectos } = useProjects();
-  const { mutate: vincular, isPending: vinculando } = useVincularProyecto(salaId);
-  const { mutate: actualizarSala, isPending: guardandoToggle, isSuccess: guardado, error: saveError, variables } = actualizacionPermiso;
-
-  const [proyectoAVincular, setProyectoAVincular] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const termino = busqueda.trim().toLocaleLowerCase('es');
   const visibles = termino ? proyectosSala?.filter((p) => `${p.nombre} ${p.descripcion ?? ''}`.toLocaleLowerCase('es').includes(termino)) : proyectosSala;
-  const permiteCreacionProyectos = (guardandoToggle ? variables?.permiteCreacionProyectos : undefined) ?? sala.permiteCreacionProyectos;
-
-  // Solo se pueden vincular proyectos que todavía no están en ninguna sala.
-  const disponiblesParaVincular = (todosLosProyectos ?? []).filter(
-    (p) => !proyectosSala?.some((ps) => ps.id === p.id) && !p.salaId,
-  );
-
-  function handleVincular(e: React.FormEvent) {
-    e.preventDefault();
-    if (!proyectoAVincular) return;
-    vincular(proyectoAVincular, { onSuccess: () => setProyectoAVincular('') });
-  }
 
   return (
     <div>
@@ -311,54 +292,6 @@ function ProyectosDeSala({ salaId, sala, actualizacionPermiso }: { salaId: strin
       {proyectosSala && proyectosSala.length === 0 && <p>Todavía no hay proyectos alojados en esta sala.</p>}
       {proyectosSala && proyectosSala.length > 0 && visibles?.length === 0 && <p className="text-muted">Ningún proyecto coincide con la búsqueda.</p>}
       </section>
-
-      <TecnicasDeLaSala key={(sala.tecnicasAnalizadas ?? []).join()} tecnicasAnalizadas={sala.tecnicasAnalizadas} guardar={actualizacionPermiso} />
-
-      <details className="sala-gestion">
-        <summary>Gestionar proyectos de la sala</summary>
-      <div className="form-row-inline sala-configuracion">
-        <label>
-          <input
-            type="checkbox"
-            checked={permiteCreacionProyectos}
-            disabled={guardandoToggle}
-            onChange={(e) => actualizarSala({ permiteCreacionProyectos: e.target.checked })}
-          />
-          Permitir que los estudiantes creen proyectos en esta sala
-        </label>
-      </div>
-      <p role="status">{guardandoToggle ? 'Guardando…' : guardado ? 'Guardado' : ''}</p>
-      {saveError && <p role="alert" className="error-text">{saveError.message} La configuración no se guardó. Vuelve a intentarlo.</p>}
-
-      <div className="sala-project-linker">
-        <div>
-          <h3>Agregar un proyecto a la sala</h3>
-          <p>Crea un proyecto en esta sala o vincula uno existente sin sala.</p>
-        </div>
-        <form onSubmit={handleVincular} className="form-row-inline sala-project-link-form">
-          <label className="field">
-            Proyecto existente
-            <select
-              value={proyectoAVincular}
-              onChange={(e) => setProyectoAVincular(e.target.value)}
-              required
-            >
-              <option value="">Selecciona un proyecto…</option>
-              {disponiblesParaVincular.map((p) => (
-                <option key={p.id} value={p.id}>{p.nombre}</option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="primary" disabled={vinculando || !proyectoAVincular}>
-            {vinculando ? 'Vinculando…' : 'Vincular proyecto'}
-          </button>
-        </form>
-        {disponiblesParaVincular.length === 0 && (
-          <Link to="/proyectos" className="secondary sala-projects-link">Ir a Proyectos →</Link>
-        )}
-      </div>
-
-      </details>
     </div>
   );
 }

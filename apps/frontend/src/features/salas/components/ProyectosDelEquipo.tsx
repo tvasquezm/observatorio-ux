@@ -11,8 +11,9 @@ export function ProyectosDelEquipo({ salaId, integrantes }: { salaId: string; in
   return (
     <ul className="list-stack equipo-proyectos" aria-label="Proyectos del equipo">
       {delEquipo.map((p) => (
-        <li key={p.id} className="text-muted-sm">
-          <strong>{p.nombre}</strong> · {p.nombreEquipo ? <>equipo «{p.nombreEquipo}»</> : 'sin nombre de equipo en este proyecto'}
+        <li key={p.id}>
+          <strong>{p.nombre}</strong>
+          <span className="equipo-proyecto-equipo">{p.nombreEquipo ? <>equipo «{p.nombreEquipo}»</> : 'sin nombre de equipo en este proyecto'}</span>
         </li>
       ))}
     </ul>
