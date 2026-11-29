@@ -3181,3 +3181,9 @@ button.evidencia-numero:hover .evidencia-nota, button.evidencia-numero:focus .ev
 .hf .hf-consulta-avance { display: grid; gap: 6px; margin: 12px 0 0; padding-left: 18px; }
 
 .version-nueva { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--teal); border-radius: 10px; background: color-mix(in srgb, var(--teal) 12%, var(--surface)); color: var(--heading); }
+
+/* Equipos de la sala: lectura de integrantes y proyectos */
+.equipo-proyectos { list-style: none; padding: 0; margin: 16px 0 0; gap: 6px; }
+.equipo-proyectos li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 12px; border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 8px; color: var(--text, inherit); font-size: var(--fs-sm); }
+.equipo-proyectos li strong { font-weight: 600; }
+.equipo-proyectos .equipo-proyecto-equipo { color: var(--muted); }

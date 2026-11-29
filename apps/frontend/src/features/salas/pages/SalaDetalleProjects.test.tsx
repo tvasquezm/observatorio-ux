@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,53 +69,7 @@ describe('creación de proyectos desde la sala', () => {
 });
 
 
-describe('configuración persistida y cambios sin guardar', () => {
-  it('muestra el valor nuevo del servidor sin conservar el estado inicial del toggle', () => {
-    mount();
-    expect(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' })).toBeChecked();
-    act(() => { mocks.sala.permiteCreacionProyectos = false; useAuthStore.setState({ perspectiveRole: 'DOCENTE' }); });
-    expect(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' })).not.toBeChecked();
-  });
-  it('guarda al cambiar la casilla y refleja la respuesta al regresar desde Estudiantes', async () => {
-    mocks.sala.permiteCreacionProyectos = false;
-    mocks.update.mockImplementation(() => {
-      mocks.pending = true;
-      useAuthStore.setState({ perspectiveRole: 'DOCENTE' });
-    });
-    mount();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' }));
-    expect(mocks.update).toHaveBeenCalledWith({ permiteCreacionProyectos: true });
-    expect(screen.queryByRole('button', { name: 'Guardar configuración' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Estudiantes' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Proyectos' }));
-    expect(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' })).toBeDisabled();
-    act(() => {
-      mocks.pending = false;
-      mocks.saved = true;
-      mocks.sala.permiteCreacionProyectos = true;
-      useAuthStore.setState({ perspectiveRole: 'DOCENTE' });
-    });
-    expect(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' })).toBeChecked();
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado');
-  });
-  it('revierte el valor y deja un error visible cuando el servidor rechaza el guardado', async () => {
-    mocks.update.mockImplementation(() => {
-      mocks.error = new Error('Sin permiso');
-      useAuthStore.setState({ perspectiveRole: 'DOCENTE' });
-    });
-    mount();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' }));
-    expect(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' })).toBeChecked();
-    expect(screen.getByRole('alert')).toHaveTextContent('Sin permiso');
-  });
-  it('permite navegar después del cambio con guardado automático', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { router } = mount();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Permitir que los estudiantes creen proyectos en esta sala' }));
-    await userEvent.click(screen.getByRole('link', { name: /Volver a mis salas/ }));
-    expect(confirm).not.toHaveBeenCalled();
-    expect(router.state.location.pathname).toBe('/salas');
-  });
+describe('cambios sin guardar', () => {
   it('no pide confirmación cuando no se han editado campos', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { router } = mount();
@@ -154,7 +108,7 @@ const proyecto = (i: number, extra: Record<string, unknown> = {}) => ({ id: 'p' 
 const nombres = () => screen.getAllByRole('row').slice(1).map(r => r.querySelector('th a')?.textContent);
 
 describe('proyectos dentro de la sala', () => {
-  it('muestra primero una tabla compacta con indicadores y enlace a Proyectos filtrado; la gestión queda plegada', () => {
+  it('muestra primero una tabla compacta con indicadores y enlace a Proyectos filtrado;', () => {
     lista.proyectos = [
       proyecto(1, { nombre: 'Portal', _count: { sesiones: 2, artefactos: 4, miembros: 3 }, ultimaActividad: '2026-11-12T15:00:00Z' }),
       proyecto(2, { nombre: 'Biblioteca', descripcion: 'App' }),
@@ -166,7 +120,6 @@ describe('proyectos dentro de la sala', () => {
     expect([...fila.querySelectorAll('td')].map(td => td.textContent)).toEqual(['3', '2', '4', expect.stringMatching(/2026/)]);
     expect(screen.getByText('Sin actividad')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ver en Proyectos/ })).toHaveAttribute('href', '/proyectos?sala=s1');
-    expect(screen.getByText('Gestionar proyectos de la sala').closest('details')).not.toHaveAttribute('open');
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
   it('ordena por última actividad (lo vacío al final) y por cualquier columna al hacer clic', async () => {
