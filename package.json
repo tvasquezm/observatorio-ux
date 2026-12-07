@@ -22,7 +22,7 @@
     "release:patch": "commit-and-tag-version --release-as patch"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "commit-and-tag-version": "^13.3.0"
+    "@playwright/test": "^1.65.2",
+    "commit-and-tag-version": "^13.5.0"
   }
 }
