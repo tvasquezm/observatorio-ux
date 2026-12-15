@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { AnilloAvance } from '../../../shared/components/AnilloAvance';
 import { TechniqueProcess } from '../../../shared/components/TechniqueProcess';
-import { textoUltimaEdicion } from '../../../shared/api/artifacts.api';
+import { textoEditandoAhora, textoUltimaEdicion } from '../../../shared/api/artifacts.api';
+import { useAuthStore } from '../../auth/store/useAuthStore';
 import type { PersonaArtifact, PersonaContenido } from '../api/persona.api';
 import { ETIQUETAS_CAMPOS, iniciales, procesoPersona } from '../persona-visual';
 
@@ -25,6 +26,8 @@ interface Props {
 
 export function PersonaCard({ persona, acciones }: Props) {
   const c: PersonaContenido = persona.contenido;
+  const usuarioId = useAuthStore((s) => s.user?.id);
+  const editandoAhora = textoEditandoAhora(persona, usuarioId);
   const validada = c.estadoValidacion === 'VALIDADA';
   const obligatorias = procesoPersona(c).filter((paso) => !paso.opcional);
   const demografia = [c.ocupacion, c.edad !== undefined ? `${c.edad} años` : null].filter(Boolean).join(' · ');
@@ -50,6 +53,7 @@ export function PersonaCard({ persona, acciones }: Props) {
           <span className={validada ? 'count' : 'short-id'}>{validada ? 'Validada' : 'Validación pendiente'}</span>
           <span className="text-muted-xs">Versión {persona.version}</span>
           <span className="text-muted-xs">{textoUltimaEdicion(persona)}</span>
+          {editandoAhora && <span className="short-id" role="status">{editandoAhora}</span>}
         </div>
       </header>
 

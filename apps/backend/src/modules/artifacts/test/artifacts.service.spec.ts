@@ -33,7 +33,7 @@ describe('ArtifactsService', () => {
   let prisma: {
     proyecto: { findUnique: jest.Mock };
     proyectoMiembro: { findUnique: jest.Mock };
-    usuario: { findUnique: jest.Mock };
+    usuario: { findUnique: jest.Mock; findMany: jest.Mock };
     uxArtifact: {
       create: jest.Mock;
       findMany: jest.Mock;
@@ -53,7 +53,7 @@ describe('ArtifactsService', () => {
     prisma = {
       proyecto: { findUnique: jest.fn() },
       proyectoMiembro: { findUnique: jest.fn() },
-      usuario: { findUnique: jest.fn() },
+      usuario: { findUnique: jest.fn(), findMany: jest.fn() },
       uxArtifact: {
         create: jest.fn(),
         findMany: jest.fn(),
@@ -210,7 +210,27 @@ describe('ArtifactsService', () => {
           where: expect.objectContaining({ proyectoId: 'proy-1', tipo: TipoArtefacto.PERSONA }),
         }),
       );
-      expect(result).toEqual([{ id: 'a1' }]);
+      expect(result).toEqual([{ id: 'a1', bloqueadoPor: null }]);
+    });
+
+    it('indica quién tiene un bloqueo vigente y omite los vencidos', async () => {
+      prisma.proyecto.findUnique.mockResolvedValue({ creadoPorId: ownerUser.id });
+      const futuro = new Date(Date.now() + 60_000);
+      const pasado = new Date(Date.now() - 60_000);
+      prisma.uxArtifact.findMany.mockResolvedValue([
+        { id: 'a1', lockedById: 'u2', lockedUntil: futuro },
+        { id: 'a2', lockedById: 'u3', lockedUntil: pasado },
+        { id: 'a3', lockedById: null, lockedUntil: null },
+      ]);
+      prisma.usuario.findMany.mockResolvedValue([{ id: 'u2', nombre: 'Ana Pérez' }]);
+
+      const result = await service.findAll('proy-1', undefined, ownerUser);
+
+      expect(prisma.usuario.findMany).toHaveBeenCalledWith({
+        where: { id: { in: ['u2'] } },
+        select: { id: true, nombre: true },
+      });
+      expect(result.map((a) => a.bloqueadoPor)).toEqual([{ id: 'u2', nombre: 'Ana Pérez' }, null, null]);
     });
 
     it('no filtra por tipo cuando no se especifica', async () => {

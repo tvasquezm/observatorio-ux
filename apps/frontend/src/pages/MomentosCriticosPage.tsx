@@ -18,7 +18,7 @@ import {
   type MomentosCriticosContenido,
   type MomentosCriticosArtifact,
 } from '../features/momentos-criticos/api/momentos-criticos.api';
-import { ArtifactsApiError, textoUltimaEdicion } from '../shared/api/artifacts.api';
+import { ArtifactsApiError, textoEditandoAhora, textoUltimaEdicion } from '../shared/api/artifacts.api';
 import { notify } from '../shared/api/toast';
 import { useConfirm } from '../shared/api/confirm';
 import { TechniquePageHeader } from '../shared/components/TechniquePageHeader';
@@ -598,6 +598,7 @@ export function MomentosCriticosPage() {
                               {m.contenido.perfilUsuario.rol} · Versión {m.version}
                             </p>
                             <p className="text-muted-xs">{textoUltimaEdicion(m)}</p>
+                            {textoEditandoAhora(m, user?.id) && <p className="text-muted-xs" role="status">{textoEditandoAhora(m, user?.id)}</p>}
                           </div>
                           {puedeEditar && (
                             <TechniqueItemActions
