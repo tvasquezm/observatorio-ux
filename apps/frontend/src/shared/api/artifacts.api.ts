@@ -27,6 +27,8 @@ export interface UxArtifact<TContenido = unknown> {
   createdAt: string;
   lockedById: string | null;
   lockedUntil: string | null;
+  /** Quién tiene hoy el bloqueo de edición (solo viene en el listado). */
+  bloqueadoPor?: { id: string; nombre: string } | null;
 }
 
 // Estructura acordada tras la decisión del dueño (Sprint 3): el backend
@@ -73,6 +75,16 @@ export function listArtifacts<T = unknown>(
 /** Quién guardó la versión mostrada y cuándo (hora de Chile). */
 export function textoUltimaEdicion(a: Pick<UxArtifact, 'autor' | 'createdAt'>): string {
   return `Última edición por ${a.autor?.nombre ?? 'un miembro del equipo'} · ${fechaChile(a.createdAt)}`;
+}
+
+/** Aviso para la lista cuando otra persona está editando el artefacto ahora mismo; null si nadie más lo hace. */
+export function textoEditandoAhora(
+  a: Pick<UxArtifact, 'bloqueadoPor' | 'lockedUntil'>,
+  usuarioId: string | undefined,
+): string | null {
+  if (!a.bloqueadoPor || a.bloqueadoPor.id === usuarioId) return null;
+  if (a.lockedUntil && new Date(a.lockedUntil).getTime() < Date.now()) return null;
+  return `${a.bloqueadoPor.nombre} está editando esto ahora`;
 }
 
 /** Se queda solo con la versión más reciente de cada artefacto lógico. */

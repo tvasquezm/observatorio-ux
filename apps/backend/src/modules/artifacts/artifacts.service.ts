@@ -83,8 +83,8 @@ export class ArtifactsService implements OnModuleDestroy {
     return this.listados.obtener(proyectoId, tipo ?? 'todos', () => this.consultarListado(proyectoId, tipo));
   }
 
-  private consultarListado(proyectoId: string, tipo: TipoArtefacto | undefined) {
-    return this.prisma.uxArtifact.findMany({
+  private async consultarListado(proyectoId: string, tipo: TipoArtefacto | undefined) {
+    const artefactos = await this.prisma.uxArtifact.findMany({
       // deletedAt: null excluye por defecto los artefactos eliminados
       // (soft delete). No hay parámetro para incluirlos vía esta ruta a
       // propósito — el listado normal nunca debe mostrar evidencia borrada.
@@ -92,6 +92,27 @@ export class ArtifactsService implements OnModuleDestroy {
       orderBy: [{ artefactoLogicoId: 'asc' }, { version: 'desc' }],
       include: { autor: { select: { id: true, nombre: true } } },
     });
+
+    // Quién tiene un bloqueo vigente, para avisar en la lista que alguien ya está trabajando en ese artefacto.
+    const ahora = new Date();
+    const ids = [
+      ...new Set(
+        artefactos
+          .filter((a) => a.lockedById && a.lockedUntil && a.lockedUntil > ahora)
+          .map((a) => a.lockedById as string),
+      ),
+    ];
+    const editores = ids.length
+      ? await this.prisma.usuario.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } })
+      : [];
+    const nombres = new Map(editores.map((u) => [u.id, u.nombre]));
+    return artefactos.map((a) => ({
+      ...a,
+      bloqueadoPor:
+        a.lockedById && a.lockedUntil && a.lockedUntil > ahora && nombres.has(a.lockedById)
+          ? { id: a.lockedById, nombre: nombres.get(a.lockedById) as string }
+          : null,
+    }));
   }
 
   async findOne(artefactoId: string, user: AuthenticatedUser) {
